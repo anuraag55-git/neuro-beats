@@ -1,28 +1,51 @@
-\# 🎵 Neuro Beats
+# Neuro Beats
 
+An AI music-generation project that uses an LSTM neural network to learn patterns from MIDI input and generate a continuation.
 
+## Project workflow
 
-AI music generation using LSTM neural networks.
+1. Upload a sample MIDI file.
+2. Process the musical sequence as input to the trained model.
+3. Predict the next music pattern.
+4. Generate a new musical sequence from the prediction.
 
+## Technology stack
 
+- **Python** — application logic
+- **TensorFlow** — neural-network implementation
+- **Flask** — web application
+- **Music21** — symbolic music and MIDI processing
+- **LSTM (Long Short-Term Memory)** — sequence modelling
 
-\## Features
+## Getting started
 
-\- Upload sample MIDI
+Clone the repository:
 
-\- AI predicts next music pattern
+```bash
+git clone https://github.com/anuraag55-git/neuro-beats.git
+cd neuro-beats
+```
 
-\- Generates new music automatically
+Install the project dependencies:
 
+```bash
+pip install -r requirements.txt
+```
 
+Start the Flask application using the project's entry-point script.
 
-\## Tech
+> If your local setup uses a different entry-point filename, run the Flask command configured in the project.
 
-\- Python
+## Project focus
 
-\- Flask
+This project explores sequence learning for symbolic music: representing musical events as ordered data, learning temporal patterns, and using model predictions to create a continuation.
 
-\- TensorFlow
+## Future improvements
 
-\- Music21
+- Add sample MIDI files and generated output examples.
+- Document the model architecture, training configuration and evaluation approach.
+- Include screenshots of the application workflow.
 
+---
+
+*Built as a learning project exploring deep learning and generative applications.*
