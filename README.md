@@ -19,6 +19,10 @@ When the user submits the form, the `/generate` route selects 100 notes with Num
 
 ## Generation pipeline
 
+<p align="center">
+  <img src="assets/workflow-overview.svg" alt="NEUROBEATS · NOTES-TO-MIDI PROTOTYPE — workflow diagram" width="100%">
+</p>
+
 ```mermaid
 flowchart TD
   A[Start Flask app] --> B{note_data.pkl exists?}
