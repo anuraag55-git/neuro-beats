@@ -1,138 +1,171 @@
-![Project banner](assets/project-banner.svg)
+![NeuroBeats project banner](assets/project-banner.svg)
 
-<div align="center">
+# NeuroBeats — Notes-to-MIDI Generator
 
-# NeuroBeats
+**A Flask prototype that selects notes from a local note set, builds a Music21 stream and returns a downloadable MIDI file.**
 
-**A Flask-based MIDI generation prototype**
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-000000?logo=flask&logoColor=white)
+![Music21](https://img.shields.io/badge/Music21-MIDI%20Generation-6A5ACD)
+![NumPy](https://img.shields.io/badge/NumPy-013243?logo=numpy&logoColor=white)
 
-![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![Flask](https://img.shields.io/badge/Flask-000000?style=for-the-badge&logo=flask&logoColor=white)
-![Music21](https://img.shields.io/badge/Music21-MIDI%20Processing-6A5ACD?style=for-the-badge)
-![NumPy](https://img.shields.io/badge/NumPy-013243?style=for-the-badge&logo=numpy&logoColor=white)
-
-</div>
+> **Implementation note:** The current Flask route uses random note selection. It does not load `music_weights.h5`, run TensorFlow/LSTM inference or parse the uploaded file input. This README documents the checked-in application path rather than the original model-based project concept.
 
 ## Overview
 
-NeuroBeats is a small web-based music-generation prototype built with Flask. It presents a simple browser interface and produces a downloadable MIDI file using Python and Music21.
+NeuroBeats exposes a small browser form backed by Flask. At application startup, `app.py` attempts to load string note names from `note_data.pkl`. It filters non-string entries, removes duplicates and sorts the usable notes. If the file is missing or contains no usable strings, a short built-in fallback note list is used.
 
-The current checked-in Flask implementation runs in a **safe-mode generation path**: it selects notes from a local note list (or a small fallback list) and writes them to a MIDI file. Although TensorFlow is listed in the dependency file and the project has previously been described as an LSTM music-generation project, the current `app.py` does not load or run an LSTM model. This README describes the implementation that is currently present rather than claiming model inference that is not wired into the application.
+When the user submits the form, the `/generate` route selects 100 notes with NumPy, converts them into Music21 note objects, places them at half-step offsets and writes `outputs/generated.mid`. Flask returns the MIDI file as a download.
 
-## How the current application works
+## Generation pipeline
 
 ```mermaid
 flowchart TD
-    A[Open Flask page] --> B[Submit music form]
-    B --> C[Load note_data.pkl if available]
-    C --> D[Clean note names]
-    D --> E[Fallback note list if needed]
-    E --> F[Random note selection]
-    F --> G[Music21 MIDI stream]
-    G --> H[Download generated.mid]
+  A[Start Flask app] --> B{note_data.pkl exists?}
+  B -->|Yes| C[Load pickle]
+  B -->|No| D[Built-in fallback notes]
+  C --> E[Keep string notes]
+  E --> F[Unique sorted pitch names]
+  F --> G{Usable notes?}
+  G -->|No| D
+  G -->|Yes| H[Ready for requests]
+  D --> H
+  H --> I[POST /generate]
+  I --> J[NumPy random choice: 100 notes]
+  J --> K[Music21 note objects]
+  K --> L[Offsets increment by 0.5]
+  L --> M[Write outputs/generated.mid]
+  M --> N[Return generated.mid attachment]
 ```
 
-## Features
+## Features currently implemented
 
-- Flask-powered browser interface
-- MIDI generation using Music21
-- Note list loaded from `note_data.pkl` when available
-- Fallback note names if the note-data file is absent or unusable
-- Downloadable `generated.mid` output
-- Simple loading indicator in the web interface
+- Flask home page rendered from `templates/index.html`.
+- A `/generate` POST endpoint.
+- Optional local note data loaded from `note_data.pkl`.
+- Built-in fallback pitches when note data is absent or unusable.
+- Random selection of 100 note names using NumPy.
+- MIDI stream creation and file writing using Music21.
+- Direct browser download of `generated.mid`.
+- A client-side loading indicator when the form is submitted.
 
-## Technology Stack
+## Important form behaviour
+
+The HTML form displays a required file picker, but the current Flask `/generate` handler does not read `request.files`, save the upload or use it in generation. The uploaded file therefore has no effect on the output. The current handler returns the generated MIDI attachment directly; the separate `templates/player.html` is not connected to a Flask route in the checked-in `app.py`.
+
+## Technology
 
 | Technology | Current role |
 |---|---|
 | Python | Application logic |
-| Flask | Web server and routes |
-| Music21 | Creating and writing MIDI streams |
+| Flask | HTTP routes and download response |
 | NumPy | Random note selection |
-| TensorFlow | Listed dependency; not currently invoked by the Flask generation route |
-| PrettyMIDI / SoundFile | Listed dependencies; not directly invoked in the current `app.py` |
+| Music21 | Note objects, stream construction and MIDI writing |
+| Pickle | Loading the local note-name list |
+| TensorFlow | Listed in requirements; not called by the current route |
+| PrettyMIDI / SoundFile | Listed dependencies; not directly used by `app.py` |
 
-## Getting Started
+## Setup
 
 ### Prerequisites
 
-- Python
-- Git
-- pip
+- Python version compatible with the pinned TensorFlow dependency if installing the full requirements file
+- Git and pip
 
-### 1. Clone the repository
+Clone the repository:
 
 ```bash
 git clone https://github.com/anuraag55-git/neuro-beats.git
 cd neuro-beats
 ```
 
-### 2. Create a virtual environment (recommended)
-
-**Windows PowerShell**
+Create and activate a virtual environment:
 
 ```powershell
+# Windows PowerShell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-**macOS / Linux**
-
 ```bash
+# macOS / Linux
 python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### 3. Install dependencies
+Install the declared dependencies:
 
 ```bash
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 4. Start the application
+Start the development server:
 
 ```bash
 python app.py
 ```
 
-Open the local address printed by Flask in your browser (by default, `http://127.0.0.1:5000`).
+Open `http://127.0.0.1:5000` in a browser. The application currently runs Flask with `debug=True`; use this only for local development, not a public deployment.
 
-## Using the Application
+## Using the application
 
-1. Open the NeuroBeats page in your browser.
-2. Select a file in the music form.
-3. Submit the form using **Generate Music**.
-4. The current backend creates a MIDI file named `generated.mid` and returns it as a download.
+1. Open the NeuroBeats home page.
+2. Select a file in the visible file picker (the current backend does not consume it).
+3. Select **Generate Music**.
+4. The server creates a MIDI file and returns it as an attachment named `generated.mid`.
+5. Open the downloaded MIDI file in a compatible MIDI player or DAW.
 
-**Current implementation note:** the HTML form displays a file input, but the present `/generate` route does not read or parse the uploaded file. Generation currently uses the local note list instead. The Flask app is also configured with `debug=True`, which is suitable only for local development—not public production deployment.
+The generated sequence is random and may differ between requests. No audio preview or in-app MIDI player is wired into the current Flask routes.
 
-## Repository Files
+## Repository structure
 
-| File / directory | Purpose |
-|---|---|
-| `app.py` | Flask routes and MIDI generation |
-| `templates/index.html` | Browser upload form and loading indicator |
-| `static/style.css` | Additional page styling |
-| `requirements.txt` | Python dependencies |
-| `note_data.pkl` | Optional local note data read by the application |
-| `uploads/` | Upload directory created at runtime |
-| `outputs/` | Generated MIDI output directory created at runtime |
+```text
+.
+├── app.py                 # Flask routes and generation pipeline
+├── note_data.pkl          # Optional pickled note-name list
+├── music_weights.h5       # Present model artifact; not loaded by app.py
+├── requirements.txt
+├── Procfile               # Deployment process declaration
+├── runtime.txt            # Runtime declaration
+├── templates/
+│   ├── index.html         # Generation form
+│   └── player.html        # Unused preview template
+├── static/
+│   └── style.css
+└── assets/
+    └── project-banner.svg
+```
 
-## Current Scope and Next Steps
+Runtime directories `uploads/` and `outputs/` are created by the application when it starts. The generated MIDI is written under `outputs/`.
 
-The current version is a functional MIDI-output prototype. To deliver the originally intended LSTM workflow, the next development steps would be:
+## Screenshots and output evidence
 
-- Connect a trained TensorFlow/Keras sequence model to the generation route.
-- Parse and validate the uploaded MIDI file instead of ignoring the form input.
-- Document the training dataset, preprocessing and model architecture.
-- Add deterministic generation controls such as sequence length and temperature.
-- Include a legally shareable sample MIDI input and generated audio/MIDI preview.
-- Disable Flask debug mode for any deployed environment.
+The repository currently contains a project banner but no verified browser screenshot or committed generated MIDI example. The banner is decorative artwork, not an application capture. A real screenshot and a sample MIDI file should be added after a fresh local run; no synthetic UI evidence is presented here.
 
----
+## Testing and validation
 
-<div align="center">
+The current repository does not include an automated test suite. The code path and templates were inspected for this README update, but the Flask application was not launched and no MIDI file was generated in the connected GitHub environment. No runtime-success claim is made.
 
-**NeuroBeats — A starting point for exploring programmatic music generation.**
+## Known limitations
 
-</div>
+- The file picker is not connected to backend upload processing.
+- The generation algorithm is random note selection, not a trained sequence model.
+- The model file `music_weights.h5` is not used by the current application.
+- TensorFlow is declared but not imported or invoked in `app.py`.
+- The generated output is written to a fixed filename, so concurrent requests may overwrite each other's file.
+- Flask debug mode is enabled in the current entry point.
+- `templates/player.html` is not routed by the current Flask application.
+
+## Future improvements
+
+- Implement safe MIDI upload validation and parse the supplied source file.
+- Connect a trained sequence model only after verifying its architecture, weights and inference path.
+- Use unique output filenames and clean up temporary files.
+- Add tests for note loading, fallback behaviour, MIDI generation and download responses.
+- Add a real application screenshot and a playable sample output.
+- Disable debug mode and configure production deployment settings.
+
+## Author
+
+**Popuri Anuraag** · [GitHub](https://github.com/anuraag55-git)
